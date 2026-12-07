@@ -1,4 +1,5 @@
 // Analysis board: free play, live multi-line engine, PGN/FEN import & export.
+import { icon } from '../icons.js';
 import { Chess } from '../vendor/chess.js';
 import { Board } from '../board.js';
 import { analysisEngine } from '../engine.js';
@@ -43,18 +44,18 @@ export function analysisView(root) {
     el('div', { class: 'panel', style: { display: 'flex', flexDirection: 'column', minHeight: 0 } },
       el('div', { class: 'panel-h' }, 'Tahy', el('span', { style: { marginLeft: 'auto' } }, openingEl)), moveList.el,
       el('div', { class: 'nav-btns' },
-        el('button', { class: 'btn', onclick: () => go(-1) }, '⏮'), el('button', { class: 'btn', onclick: () => go(idx - 1) }, '◀'),
-        el('button', { class: 'btn', onclick: () => go(idx + 1) }, '▶'), el('button', { class: 'btn', onclick: () => go(moves.length - 1) }, '⏭'))),
+        el('button', { class: 'btn', onclick: () => go(-1), html: icon('chevrons-left', 18) }), el('button', { class: 'btn', onclick: () => go(idx - 1), html: icon('chevron-left', 18) }),
+        el('button', { class: 'btn', onclick: () => go(idx + 1), html: icon('chevron-right', 18) }), el('button', { class: 'btn', onclick: () => go(moves.length - 1), html: icon('chevrons-right', 18) }))),
     el('div', { class: 'panel' }, el('div', { class: 'panel-b', style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
       el('div', { class: 'small muted' }, 'FEN'), fenIn,
       el('div', { class: 'btn-row' },
         el('button', { class: 'btn small', onclick: () => loadFen(fenIn.value.trim()) }, 'Načíst FEN'),
-        el('button', { class: 'btn small', onclick: () => pgnDialog() }, '📋 PGN import/export'),
-        el('button', { class: 'btn small', onclick: () => { board.flip(); refresh(); } }, '⇅ Otočit'),
-        el('button', { class: 'btn small', onclick: () => { start = new Chess().fen(); moves = []; idx = -1; refresh(); } }, '↺ Nová pozice')),
+        el('button', { class: 'btn small', onclick: () => pgnDialog(), html: icon('copy', 18) + '<span>PGN / FEN</span>' }),
+        el('button', { class: 'btn small', onclick: () => { board.flip(); refresh(); }, html: icon('arrow-up-down', 18) + '<span>Otočit</span>' }),
+        el('button', { class: 'btn small', onclick: () => { start = new Chess().fen(); moves = []; idx = -1; refresh(); }, html: icon('rotate-ccw', 18) + '<span>Nová pozice</span>' })),
       el('div', { class: 'btn-row' },
-        el('button', { class: 'btn small primary', onclick: () => reviewThis() }, '📊 Rozbor celé partie'),
-        el('button', { class: 'btn small', onclick: () => playFromHere() }, '♟ Dohrát proti botovi')))));
+        el('button', { class: 'btn small primary', onclick: () => reviewThis(), html: icon('chart-column', 18) + '<span>Rozbor partie</span>' }),
+        el('button', { class: 'btn small', onclick: () => playFromHere(), html: icon('swords', 18) + '<span>Dohrát proti botovi</span>' })))));
   root.append(el('div', { class: 'game' }, evalBar.el, boardCol, side));
 
   function fen() { return idx < 0 ? start : moves[idx].fen; }
@@ -142,7 +143,7 @@ export function analysisView(root) {
   }
   function playFromHere() {
     const f = fen(); const color = f.split(' ')[1];
-    const sel = el('select', {}, ...BOTS.map(b => el('option', { value: b.id, selected: b.id === 'veronika' }, `${b.avatar} ${b.name} (${b.elo})`)));
+    const sel = el('select', {}, ...BOTS.map(b => el('option', { value: b.id, selected: b.id === 'veronika' }, `${b.name} (${b.elo})`)));
     const m = modal(el('div', {}, el('h2', {}, 'Dohrát pozici'), el('p', { class: 'muted' }, `Budeš hrát za ${color === 'w' ? 'bílé' : 'černé'} (strana na tahu).`), sel,
       el('div', { class: 'btn-row', style: { marginTop: '12px' } }, el('button', { class: 'btn primary', onclick: () => { m.close(); location.hash = `#/game?bot=${sel.value}&color=${color}&tc=none&coach=1&hints=1&fen=${encodeURIComponent(f)}`; } }, 'Hrát'))));
   }

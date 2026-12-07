@@ -3,7 +3,7 @@ import { el, fmtEval, czSan, PIECE_VAL } from './util.js';
 import { CLASSES, winPct } from './coach.js';
 import { scoreToCp } from './engine.js';
 import { pvToSan } from './coach.js';
-import { parseFenBoard } from './board.js';
+import { parseFenBoard, pieceUrl } from './board.js';
 
 export class EvalBar {
   constructor() {
@@ -66,15 +66,22 @@ export class MoveList {
   }
 }
 
+export function avatarEl(avatar, color, cls = 'avatar') {
+  const isImg = avatar && /\.(svg|png|jpg|webp)$/.test(avatar);
+  return el('div', { class: cls, style: { background: color || 'var(--bg4)' } }, isImg ? el('img', { src: avatar, alt: '', draggable: 'false' }) : (avatar || ''));
+}
+
 export function playerBar({ name, elo, avatar, color }) {
   const capturedEl = el('div', { class: 'captured' });
   const clock = el('div', { class: 'clock', style: { display: 'none' } });
   const nameEl = el('span', { class: 'pname' }, name);
+  const status = el('span', { class: 'pstatus' });
   const bar = el('div', { class: 'player-bar' },
-    el('div', { class: 'avatar', style: { background: color || '#555' } }, avatar || '🙂'),
-    el('div', {}, el('div', {}, nameEl, elo ? el('span', { class: 'pelo' }, `(${elo})`) : null), capturedEl),
+    avatarEl(avatar || 'img/avatars/player.svg', color),
+    el('div', { class: 'pinfo' }, el('div', {}, nameEl, elo ? el('span', { class: 'pelo' }, `(${elo})`) : null, status), capturedEl),
     clock);
-  return { el: bar, capturedEl, clock, nameEl };
+  const setThinking = on => { status.innerHTML = on ? '<span class="thinking"><i></i><i></i><i></i></span>' : ''; };
+  return { el: bar, capturedEl, clock, nameEl, setThinking };
 }
 
 // Show captured pieces for both sides; returns material diff.
@@ -84,16 +91,16 @@ export function renderCaptured(fen, topEl, botEl, orientation) {
   const have = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
   let mat = 0;
   for (const p of Object.values(pos)) { if (p.type !== 'k') { have[p.color][p.type]++; mat += (p.color === 'w' ? 1 : -1) * PIECE_VAL[p.type]; } }
-  const capturedBy = (col) => { // pieces of the other color that are missing
-    const opp = col === 'w' ? 'b' : 'w'; const out = [];
-    for (const t of ['q', 'r', 'b', 'n', 'p']) for (let i = have[opp][t]; i < start[t]; i++) out.push(opp + t.toUpperCase());
-    return out;
-  };
   const fill = (elm, col) => {
-    elm.innerHTML = '';
-    for (const p of capturedBy(col)) elm.append(el('img', { src: `img/pieces/${p}.svg` }));
+    const opp = col === 'w' ? 'b' : 'w';
+    const frag = document.createDocumentFragment();
+    let prev = null;
+    for (const t of ['p', 'n', 'b', 'r', 'q']) for (let i = have[opp][t]; i < start[t]; i++) {
+      frag.append(el('img', { src: pieceUrl(opp, t), class: prev && prev !== t ? 'gap' : '', alt: '' })); prev = t;
+    }
     const adv = col === 'w' ? mat : -mat;
-    if (adv > 0) elm.append(el('span', { class: 'adv' }, '+' + adv));
+    if (adv > 0) frag.append(el('span', { class: 'adv' }, '+' + adv));
+    elm.replaceChildren(frag);
   };
   const bottomColor = orientation;
   fill(botEl, bottomColor); fill(topEl, bottomColor === 'w' ? 'b' : 'w');

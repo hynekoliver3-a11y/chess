@@ -2,31 +2,23 @@
 <html lang="cs">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#161512">
   <title>Šachový trenér – hraj, trénuj, zlepšuj se</title>
-  <meta name="claude:search" content="Free chess training app in Czech: play against 14 bots of different strength, a coach that rates every move like a game review (brilliant, best, mistake, blunder), tactics puzzles, puzzle rush, lessons, opening explorer and a Stockfish analysis board. Dark interface with a green chessboard.">
+  <meta name="claude:search" content="Free chess training app in Czech: play against 14 bots of different strength with premoves, a coach that rates every move like a game review (brilliant, best, mistake, blunder), tactics puzzles, puzzle rush, lessons, opening explorer and a Stockfish analysis board. Dark app-style interface with a green chessboard.">
   <meta name="description" content="Zdarma: hra proti botům, trenér hodnotící každý tah, rozbor partie, úlohy, lekce a zahájení.">
-  <link rel="icon" href="img/pieces/wN.svg">
+  <link rel="icon" href="img/pieces/cardinal/wN.svg">
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <aside id="nav">
-    <a class="logo" href="#/"><img src="img/pieces/wN.svg" alt=""><span>Šachový<b>trenér</b></span></a>
-    <nav>
-      <a href="#/" data-r="home"><span class="ic">🏠</span><span>Domů</span></a>
-      <a href="#/play" data-r="play"><span class="ic">♟️</span><span>Hrát</span></a>
-      <a href="#/puzzles" data-r="puzzles"><span class="ic">🧩</span><span>Úlohy</span></a>
-      <a href="#/rush" data-r="rush"><span class="ic">⚡</span><span>Úlohový sprint</span></a>
-      <a href="#/lessons" data-r="lessons"><span class="ic">🎓</span><span>Lekce</span></a>
-      <a href="#/openings" data-r="openings"><span class="ic">📖</span><span>Zahájení</span></a>
-      <a href="#/analysis" data-r="analysis"><span class="ic">🔍</span><span>Analýza</span></a>
-      <a href="#/history" data-r="history"><span class="ic">🗂️</span><span>Moje partie</span></a>
-      <a href="#/profile" data-r="profile"><span class="ic">📈</span><span>Statistiky</span></a>
-      <a href="#/settings" data-r="settings"><span class="ic">⚙️</span><span>Nastavení</span></a>
-    </nav>
-    <div class="nav-foot">Zdarma · bez reklam · bez účtu<br>Engine: Stockfish 19 (GPLv3)</div>
+    <a class="logo" href="#/"><span class="logo-mark"><img src="img/pieces/cardinal/wN.svg" alt=""></span><span>Šachový<b>trenér</b></span></a>
+    <nav id="navlinks"></nav>
+    <div class="nav-foot">Zdarma · bez reklam · bez účtu<br>Stockfish 19</div>
   </aside>
   <main id="app"></main>
+  <nav id="tabbar"></nav>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

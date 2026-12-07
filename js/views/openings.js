@@ -1,4 +1,5 @@
 // Opening explorer & trainer (3 800+ named openings).
+import { icon } from '../icons.js';
 import { Chess } from '../vendor/chess.js';
 import { Board } from '../board.js';
 import { uciToMove } from '../coach.js';
@@ -60,13 +61,13 @@ export function openingView(root, params) {
     const btns = el('div', { class: 'btn-row' });
     const side = el('div', { class: 'side' },
       el('div', { class: 'panel' }, el('div', { class: 'panel-b' },
-        el('a', { href: '#/openings', class: 'muted small' }, '← Všechna zahájení'),
+        el('a', { href: '#/openings', class: 'muted small' }, '‹ Všechna zahájení'),
         el('h2', { style: { marginTop: '8px' } }, o.name), el('div', { class: 'pill' }, 'ECO ' + o.eco))),
       el('div', { class: 'panel' }, ml.el, el('div', { class: 'nav-btns' },
-        el('button', { class: 'btn', onclick: () => go(0) }, '⏮'), el('button', { class: 'btn', onclick: () => go(idx - 1) }, '◀'),
-        el('button', { class: 'btn', onclick: () => go(idx + 1) }, '▶'), el('button', { class: 'btn', onclick: () => go(fens.length - 1) }, '⏭'))),
+        el('button', { class: 'btn', onclick: () => go(0), html: icon('chevrons-left', 18) }), el('button', { class: 'btn', onclick: () => go(idx - 1), html: icon('chevron-left', 18) }),
+        el('button', { class: 'btn', onclick: () => go(idx + 1), html: icon('chevron-right', 18) }), el('button', { class: 'btn', onclick: () => go(fens.length - 1), html: icon('chevrons-right', 18) }))),
       el('div', { class: 'panel' }, el('div', { class: 'panel-b', style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, status, btns)));
-    root.append(el('div', { class: 'game', style: { gridTemplateColumns: 'var(--board) minmax(300px, 420px)' } }, boardCol, side));
+    root.append(el('div', { class: 'game noeval' }, boardCol, side));
 
     function go(i, sound_ = true) {
       i = Math.max(0, Math.min(fens.length - 1, i));
@@ -79,8 +80,8 @@ export function openingView(root, params) {
     function drawBtns() {
       btns.innerHTML = '';
       btns.append(
-        el('button', { class: 'btn primary', onclick: () => startTrainer('w') }, '🎯 Trénovat za bílé'),
-        el('button', { class: 'btn primary', onclick: () => startTrainer('b') }, '🎯 Trénovat za černé'),
+        el('button', { class: 'btn primary', onclick: () => startTrainer('w'), html: icon('target', 18) + '<span>Trénovat za bílé</span>' }),
+        el('button', { class: 'btn primary', onclick: () => startTrainer('b'), html: icon('target', 18) + '<span>Trénovat za černé</span>' }),
         el('a', { class: 'btn', href: `#/game?bot=eliska&color=${fens[fens.length - 1].split(' ')[1]}&tc=none&coach=1&hints=1&fen=${encodeURIComponent(fens[fens.length - 1])}` }, '♟ Hrát odsud proti botovi'),
         el('button', { class: 'btn', onclick: () => { store.set('analysisLoad', { start: fens[0], moves: o.uci, idx: fens.length - 1 }); location.hash = '#/analysis'; } }, '🔍 Analýza'));
       if (!trainer) status.textContent = 'Projdi si tahy šipkami, nebo si zahájení natrénuj.';
@@ -118,11 +119,11 @@ export function openingView(root, params) {
       const mv = uciToMove(chess, uci); idx++;
       board.setPosition(chess.fen(), { lastMove: [f, t] }); board.setArrows([]); moveSound(mv, chess);
       ml.set(sans.slice(0, idx).map(s => ({ san: s })), idx - 1);
-      status.textContent = 'Správně! ✅';
+      status.textContent = 'Správně!';
       if (idx >= o.uci.length) { done(); return; }
       await autoMove();
     }
-    function done() { sound('good'); status.textContent = `Hotovo! Zahájení „${o.name}“ umíš. 🎉`; trainer = null; }
+    function done() { sound('good'); status.textContent = `Hotovo! Zahájení „${o.name}“ umíš.`; trainer = null; }
     go(fens.length - 1, false);
   });
   return () => { destroyed = true; };

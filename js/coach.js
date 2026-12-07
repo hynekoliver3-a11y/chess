@@ -9,7 +9,7 @@ export const CLASSES = {
   best:       { label: 'Nejlepší',    sym: '★',  color: '#81b64c', order: 2 },
   excellent:  { label: 'Výborný',     sym: '✓',  color: '#81b64c', order: 3 },
   good:       { label: 'Dobrý',       sym: '✓',  color: '#95b776', order: 4 },
-  book:       { label: 'Teorie',      sym: '📖', color: '#a88865', order: 5 },
+  book:       { label: 'Teorie',      sym: 'T', color: '#a88865', order: 5 },
   forced:     { label: 'Vynucený',    sym: '→',  color: '#8f8f8f', order: 6 },
   inaccuracy: { label: 'Nepřesnost',  sym: '?!', color: '#f7c631', order: 7 },
   mistake:    { label: 'Chyba',       sym: '?',  color: '#e58f2a', order: 8 },
@@ -259,7 +259,7 @@ function explain(r, ctx) {
 
   // tactical descriptions of the move itself (for good moves)
   if (['best', 'brilliant', 'great', 'excellent', 'good'].includes(r.cls)) {
-    if (c.isCheckmate()) parts.push('Šach mat! 🎉');
+    if (c.isCheckmate()) parts.push('Šach mat!');
     else {
       if (afterLine && afterLine.score.type === 'mate' && Math.sign(afterLine.score.v) === (r.color === 'w' ? 1 : -1)) parts.push(`Vede k matu v ${Math.abs(afterLine.score.v)}.`);
       const fork = forkTargets(c, mv.to, r.color);
@@ -305,14 +305,14 @@ function principleTips(r, mv, ctx) {
   const tips = [];
   const ply = ctx.ply;
   if (ply > 24) return tips;
-  if (mv.piece === 'q' && ply < 10) tips.push('💡 Tip: Dámu nevytahuj příliš brzy – soupeř ji bude honit a získá tempo.');
-  else if (mv.piece === 'k' && !mv.flags.includes('k') && !mv.flags.includes('q')) tips.push('💡 Tip: Tah králem v zahájení ti bere rošádu. Král patří do bezpečí.');
-  else if (mv.piece === 'n' && /^[ah]/.test(mv.to)) tips.push('💡 Tip: „Jezdec na kraji – hanba a ostuda.“ Ve středu kontroluje víc polí.');
-  else if (mv.piece === 'p' && /^[afgh]/.test(mv.from) && ply < 12 && mv.piece === 'p' && !mv.captured) tips.push('💡 Tip: V zahájení se soustřeď na centrum (e4, d4, e5, d5) a vývin figur.');
+  if (mv.piece === 'q' && ply < 10) tips.push('Tip: Dámu nevytahuj příliš brzy – soupeř ji bude honit a získá tempo.');
+  else if (mv.piece === 'k' && !mv.flags.includes('k') && !mv.flags.includes('q')) tips.push('Tip: Tah králem v zahájení ti bere rošádu. Král patří do bezpečí.');
+  else if (mv.piece === 'n' && /^[ah]/.test(mv.to)) tips.push('Tip: „Jezdec na kraji – hanba a ostuda.“ Ve středu kontroluje víc polí.');
+  else if (mv.piece === 'p' && /^[afgh]/.test(mv.from) && ply < 12 && mv.piece === 'p' && !mv.captured) tips.push('Tip: V zahájení se soustřeď na centrum (e4, d4, e5, d5) a vývin figur.');
   else {
     const h = ctx.history || [];
     const mine = h.filter((x, i) => (i % 2) === (ply % 2));
-    if (mine.some(x => x.to === mv.from) && mv.piece !== 'p' && ply < 16) tips.push('💡 Tip: Netahej v zahájení jednou figurou dvakrát – vyviň nejdřív ostatní.');
+    if (mine.some(x => x.to === mv.from) && mv.piece !== 'p' && ply < 16) tips.push('Tip: Netahej v zahájení jednou figurou dvakrát – vyviň nejdřív ostatní.');
   }
   return tips;
 }

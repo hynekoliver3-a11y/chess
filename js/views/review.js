@@ -1,4 +1,5 @@
 // Game review: full engine analysis, accuracy, classifications, key moments, retry mistakes.
+import { icon } from '../icons.js';
 import { Chess } from '../vendor/chess.js';
 import { Board } from '../board.js';
 import { analysisEngine } from '../engine.js';
@@ -92,8 +93,8 @@ export function reviewView(root, params) {
     let retry = null;
     const evalBar = new EvalBar();
     const opp = pc === 'w' ? 'b' : 'w';
-    const top = playerBar({ name: names[opp], elo: game.imported ? null : game.botElo, avatar: bot && !game.imported ? bot.avatar : '♟', color: bot && !game.imported ? bot.color : '#555' });
-    const bottom = playerBar({ name: names[pc], avatar: '🙂', color: '#5d6d7e' });
+    const top = playerBar({ name: names[opp], elo: game.imported ? null : game.botElo, avatar: bot && !game.imported ? bot.avatar : 'img/avatars/player.svg', color: bot && !game.imported ? bot.color : '#555' });
+    const bottom = playerBar({ name: names[pc], avatar: 'img/avatars/player.svg', color: '#5d6d7e' });
     const boardCol = el('div', { class: 'board-col' }, top.el);
     const board = new Board(boardCol, {
       orientation: pc,
@@ -126,22 +127,22 @@ export function reviewView(root, params) {
     const summary = el('div', { class: 'panel' }, el('div', { class: 'panel-b' },
       graph,
       el('div', { class: 'acc-box', style: { marginTop: '10px' } },
-        el('div', {}, el('div', { class: 'who' }, '♔ ' + names.w), el('div', { class: 'acc' }, accW ?? '–'), el('div', { class: 'muted small' }, 'Přesnost' + (estimateRating(accW, nW) ? ` · výkon ≈ ${estimateRating(accW, nW)}` : ''))),
-        el('div', {}, el('div', { class: 'who' }, '♚ ' + names.b), el('div', { class: 'acc' }, accB ?? '–'), el('div', { class: 'muted small' }, 'Přesnost' + (estimateRating(accB, nB) ? ` · výkon ≈ ${estimateRating(accB, nB)}` : '')))),
-      op ? el('div', { class: 'muted small', style: { textAlign: 'center', marginTop: '6px' } }, `📖 ${op.eco} ${op.name}`) : null,
+        el('div', {}, el('div', { class: 'who' }, names.w), el('div', { class: 'acc' }, accW ?? '–'), el('div', { class: 'muted small' }, 'Přesnost' + (estimateRating(accW, nW) ? ` · výkon ≈ ${estimateRating(accW, nW)}` : ''))),
+        el('div', {}, el('div', { class: 'who' }, names.b), el('div', { class: 'acc' }, accB ?? '–'), el('div', { class: 'muted small' }, 'Přesnost' + (estimateRating(accB, nB) ? ` · výkon ≈ ${estimateRating(accB, nB)}` : '')))),
+      op ? el('div', { class: 'muted small', style: { textAlign: 'center', marginTop: '6px' } }, `${op.eco} · ${op.name}`) : null,
       el('details', { style: { marginTop: '8px' } }, el('summary', { style: { cursor: 'pointer', fontWeight: 700 } }, 'Hodnocení tahů'), clsTable)));
 
     const coachPanel = el('div', { class: 'panel' }, el('div', { class: 'panel-b' },
-      el('div', { class: 'coach' }, el('div', { class: 'cav' }, '🧑‍🏫'), el('div', { class: 'bubble' }, coachHead, coachText, coachBtns))));
+      el('div', { class: 'coach' }, el('div', { class: 'cav' }, el('img', { src: 'img/avatars/coach.svg', alt: '' })), el('div', { class: 'bubble' }, coachHead, coachText, coachBtns))));
     const navBtns = el('div', { class: 'nav-btns' },
-      el('button', { class: 'btn', onclick: () => go(0) }, '⏮'),
-      el('button', { class: 'btn', onclick: () => go(idx - 1) }, '◀'),
-      el('button', { class: 'btn', onclick: () => go(idx + 1) }, '▶'),
-      el('button', { class: 'btn', onclick: () => go(fens.length - 1) }, '⏭'));
+      el('button', { class: 'btn', onclick: () => go(0), html: icon('chevrons-left', 18) }),
+      el('button', { class: 'btn', onclick: () => go(idx - 1), html: icon('chevron-left', 18) }),
+      el('button', { class: 'btn', onclick: () => go(idx + 1), html: icon('chevron-right', 18) }),
+      el('button', { class: 'btn', onclick: () => go(fens.length - 1), html: icon('chevrons-right', 18) }));
     const keyBtns = el('div', { class: 'btn-row', style: { padding: '8px' } },
-      el('button', { class: 'btn small', onclick: () => jumpKey(-1) }, '◀ Předchozí chyba'),
-      el('button', { class: 'btn small', onclick: () => jumpKey(1) }, 'Další chyba ▶'),
-      el('button', { class: 'btn small', onclick: () => { store.set('analysisLoad', { fens, moves: game.moves.map(m => m.uci), start: game.startFen, idx }); location.hash = '#/analysis'; } }, '🔍 Analyzovat'));
+      el('button', { class: 'btn small', onclick: () => jumpKey(-1), html: icon('chevron-left', 16) + '<span>Předchozí chyba</span>' }),
+      el('button', { class: 'btn small', onclick: () => jumpKey(1), html: '<span>Další chyba</span>' + icon('chevron-right', 16) }),
+      el('button', { class: 'btn small', onclick: () => { store.set('analysisLoad', { fens, moves: game.moves.map(m => m.uci), start: game.startFen, idx }); location.hash = '#/analysis'; }, html: icon('microscope', 16) + '<span>Analyzovat</span>' }));
     const side = el('div', { class: 'side' }, coachPanel, summary,
       el('div', { class: 'panel', style: { display: 'flex', flexDirection: 'column', minHeight: 0 } }, moveList.el, navBtns, keyBtns));
     root.append(el('div', { class: 'game' }, evalBar.el, boardCol, side));
@@ -175,7 +176,7 @@ export function reviewView(root, params) {
       coachText.textContent = rm.coach;
       if (rm.bestLine && !['best', 'brilliant', 'great', 'book', 'forced'].includes(rm.cls)) coachText.append(el('div', { class: 'muted small', style: { marginTop: '4px' } }, 'Nejlepší varianta: ' + rm.bestLine));
       if (['inaccuracy', 'mistake', 'blunder', 'miss'].includes(rm.cls)) {
-        coachBtns.append(el('button', { class: 'btn small primary', onclick: () => startRetry(i - 1) }, '↶ Zkusit znovu'));
+        coachBtns.append(el('button', { class: 'btn small primary', onclick: () => startRetry(i - 1) }, 'Zkusit znovu'));
       }
     }
 
@@ -190,10 +191,10 @@ export function reviewView(root, params) {
       retry = { color: fen.split(' ')[1], mi, tries: 0 };
       board.setPosition(fen, { lastMove: mi > 0 ? [game.moves[mi - 1].uci.slice(0, 2), game.moves[mi - 1].uci.slice(2, 4)] : null });
       board.setMarks({}); board.setArrows([]);
-      coachHead.textContent = '🎯 Najdi lepší tah';
+      coachHead.textContent = 'Najdi lepší tah';
       coachText.textContent = `V partii se hrálo ${czSan(game.moves[mi].san)}. Najdeš lepší tah?`;
       coachBtns.innerHTML = '';
-      coachBtns.append(el('button', { class: 'btn small', onclick: () => { board.setHint(R.moves[mi].bestUci.slice(0, 2)); } }, '💡 Nápověda'),
+      coachBtns.append(el('button', { class: 'btn small', onclick: () => { board.setHint(R.moves[mi].bestUci.slice(0, 2)); } }, 'Nápověda'),
         el('button', { class: 'btn small', onclick: () => go(mi + 1) }, 'Zrušit'));
     }
 
@@ -216,15 +217,15 @@ export function reviewView(root, params) {
       if (ok) {
         sound('good');
         board.setSquareColors({ [to]: 'ok' });
-        coachHead.textContent = '✅ Správně!';
+        coachHead.textContent = 'Správně!';
         coachText.textContent = uci === best ? `Přesně tak, ${czSan(mv.san)} je nejlepší tah.` : `${czSan(mv.san)} je také výborný tah!`;
         retry = null;
         coachBtns.innerHTML = '';
-        coachBtns.append(el('button', { class: 'btn small primary', onclick: () => jumpKey(1) }, 'Další chyba ▶'), el('button', { class: 'btn small', onclick: () => go(mi + 1) }, 'Zpět na partii'));
+        coachBtns.append(el('button', { class: 'btn small primary', onclick: () => jumpKey(1), html: '<span>Další chyba</span>' + icon('chevron-right', 16) }), el('button', { class: 'btn small', onclick: () => go(mi + 1) }, 'Zpět na partii'));
       } else {
         sound('bad'); retry.tries++;
         board.setSquareColors({ [to]: 'bad' });
-        coachHead.textContent = '❌ To není ono';
+        coachHead.textContent = 'To není ono';
         coachText.textContent = retry.tries >= 2 ? `Nejlepší byl ${czSan(R.moves[mi].bestSan)}. ${R.moves[mi].bestLine}` : 'Zkus to znovu.';
         setTimeout(() => { if (retry) { board.setPosition(fen, {}); board.setSquareColors({}); if (retry.tries >= 2) board.setArrows([{ from: best.slice(0, 2), to: best.slice(2, 4), color: '#4caf50' }]); } }, 700);
       }
@@ -251,7 +252,7 @@ function summaryText(R, fens, pc, game) {
   const bl = mine.filter(m => m.cls === 'blunder').length, mi = mine.filter(m => m.cls === 'mistake').length, ms = mine.filter(m => m.cls === 'miss').length;
   const good = mine.filter(m => ['best', 'brilliant', 'great', 'excellent'].includes(m.cls)).length;
   let t = `Nejlepších a výborných tahů: ${good} z ${mine.length}. `;
-  if (bl + mi + ms === 0) t += 'Žádná chyba – skvělý výkon! 👏';
+  if (bl + mi + ms === 0) t += 'Žádná chyba – skvělý výkon!';
   else t += `Hrubé chyby: ${bl}, chyby: ${mi}, promarněné šance: ${ms}. Klikni „Další chyba“ a zkus je opravit.`;
   return t;
 }

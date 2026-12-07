@@ -1,4 +1,5 @@
 // Tactics puzzles: rated puzzles, puzzle sprint ("rush"), and puzzles made from your own mistakes.
+import { icon } from '../icons.js';
 import { Chess } from '../vendor/chess.js';
 import { Board } from '../board.js';
 import { analysisEngine } from '../engine.js';
@@ -98,11 +99,11 @@ export function puzzlesView(root, params) {
   const side = el('div', { class: 'side' },
     el('div', { class: 'panel' }, el('div', { class: 'panel-b', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
       modeSeg, themeSel, ratingEl, statusEl, infoEl, btns)));
-  root.append(el('div', { class: 'game', style: { gridTemplateColumns: 'var(--board) minmax(300px, 400px)' } }, boardCol, side));
+  root.append(el('div', { class: 'game noeval' }, boardCol, side));
 
   const drawMode = () => {
     modeSeg.innerHTML = '';
-    for (const [k, v] of [['rated', '🧩 Hodnocené'], ['mistakes', '🔁 Moje chyby']])
+    for (const [k, v] of [['rated', 'Hodnocené'], ['mistakes', 'Moje chyby']])
       modeSeg.append(el('button', { class: mode === k ? 'on' : '', onclick: () => { mode = k; drawMode(); next(); } }, v));
     themeSel.style.display = mode === 'rated' ? '' : 'none';
   };
@@ -136,7 +137,7 @@ export function puzzlesView(root, params) {
         if (s.type === 'yourturn') status(`${s.solver === 'w' ? 'Bílý' : 'Černý'} na tahu – najdi nejlepší tah`, s.solver === 'w' ? '#fff' : '#000');
         if (s.type === 'correct') status('Správně! Pokračuj…', 'var(--accent)');
         if (s.type === 'wrong') { status(`${czSan(s.san)} není správně. Zkus to znovu.`, 'var(--red)'); finishRating(false); }
-        if (s.type === 'solved') { status(s.failed ? 'Vyřešeno (s chybou)' : 'Vyřešeno! 🎉', 'var(--accent)'); finishRating(!s.failed); afterDone(); }
+        if (s.type === 'solved') { status(s.failed ? 'Vyřešeno (s chybou)' : 'Vyřešeno!', 'var(--accent)'); finishRating(!s.failed); afterDone(); }
         if (s.type === 'shown') { status('Řešení', '#5b9bd5'); finishRating(false); afterDone(); }
       },
     });
@@ -149,13 +150,13 @@ export function puzzlesView(root, params) {
       pr.puzzleSeen[cur.id] = win ? 1 : -1;
       saveProfile(pr); showRating(d);
     }
-    btns.append(el('button', { class: 'btn', onclick: () => runner.hint() }, '💡 Nápověda'), el('button', { class: 'btn', onclick: () => runner.solution() }, '👁 Řešení'), el('button', { class: 'btn ghost', onclick: () => { finishRating(false); next(); } }, 'Přeskočit'));
+    btns.append(el('button', { class: 'btn', onclick: () => runner.hint(), html: icon('lightbulb', 18) + '<span>Nápověda</span>' }), el('button', { class: 'btn', onclick: () => runner.solution(), html: icon('eye', 18) + '<span>Řešení</span>' }), el('button', { class: 'btn ghost', onclick: () => { finishRating(false); next(); } }, 'Přeskočit'));
   }
   function afterDone() {
     btns.innerHTML = '';
     btns.append(el('button', { class: 'btn primary', onclick: () => next() }, 'Další úloha ▶'),
       el('button', { class: 'btn', onclick: () => { const c = new Chess(cur.fen); uciToMove(c, cur.moves[0]); store.set('analysisLoad', { start: c.fen(), moves: [], fens: [c.fen()], idx: 0 }); location.hash = '#/analysis'; } }, '🔍 Analyzovat'),
-      el('button', { class: 'btn ghost', onclick: () => { const c = cur; runPuzzleAgain(c); } }, '↻ Znovu'));
+      el('button', { class: 'btn ghost', onclick: () => { const c = cur; runPuzzleAgain(c); } }, 'Znovu'));
   }
   function runPuzzleAgain(pz) {
     btns.innerHTML = '';
@@ -201,7 +202,7 @@ export function puzzlesView(root, params) {
         ok = cl && cl.loss < 4;
       }
       if (ok) {
-        sound('good'); board.setSquareColors({ [to]: 'ok' }); status('Správně! Tuhle chybu už neuděláš. ✅', 'var(--accent)');
+        sound('good'); board.setSquareColors({ [to]: 'ok' }); status('Správně! Tuhle chybu už neuděláš.', 'var(--accent)');
         const sm = store.get('mistakesSolved', {}); sm[m.fen] = Date.now(); store.set('mistakesSolved', sm);
         if (m.line && m.line.length) board.setArrows([{ from: m.best.slice(0, 2), to: m.best.slice(2, 4), color: '#4caf50' }]);
         btns.innerHTML = ''; btns.append(el('button', { class: 'btn primary', onclick: () => next() }, 'Další ▶'));
@@ -213,8 +214,8 @@ export function puzzlesView(root, params) {
         busy = false;
       }
     };
-    btns.append(el('button', { class: 'btn', onclick: () => board.setHint(m.best.slice(0, 2)) }, '💡 Nápověda'),
-      el('button', { class: 'btn', onclick: () => board.setArrows([{ from: m.best.slice(0, 2), to: m.best.slice(2, 4), color: '#4caf50' }]) }, '👁 Řešení'),
+    btns.append(el('button', { class: 'btn', onclick: () => board.setHint(m.best.slice(0, 2)), html: icon('lightbulb', 18) + '<span>Nápověda</span>' }),
+      el('button', { class: 'btn', onclick: () => board.setArrows([{ from: m.best.slice(0, 2), to: m.best.slice(2, 4), color: '#81b64c' }]), html: icon('eye', 18) + '<span>Řešení</span>' }),
       el('button', { class: 'btn ghost', onclick: () => next() }, 'Přeskočit'),
       el('button', { class: 'btn ghost', onclick: () => location.hash = '#/review/' + m.gameId }, 'Otevřít partii'));
   }
@@ -226,7 +227,7 @@ export function puzzlesView(root, params) {
 // ------------------------------------------------------------------
 export function rushView(root) {
   const best = getProfile().rushBest;
-  root.append(el('h1', {}, '⚡ Úlohový sprint'));
+  root.append(el('h1', {}, 'Úlohový sprint'));
   const boardCol = el('div', { class: 'board-col' });
   const board = new Board(boardCol, { movable: () => null });
   const timerEl = el('div', { style: { fontSize: '40px', fontWeight: 900, fontFamily: 'ui-monospace, monospace' } }, '3:00');
@@ -237,12 +238,12 @@ export function rushView(root) {
   const startBtn = el('button', { class: 'btn primary big', onclick: () => start() }, 'Start');
   const side = el('div', { class: 'side' }, el('div', { class: 'panel' }, el('div', { class: 'panel-b', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
     el('div', { class: 'muted' }, `Tvůj rekord: ${best}`), timerEl, scoreEl, strikesEl, statusEl, listEl, startBtn)));
-  root.append(el('div', { class: 'game', style: { gridTemplateColumns: 'var(--board) minmax(300px, 400px)' } }, boardCol, side));
+  root.append(el('div', { class: 'game noeval' }, boardCol, side));
   board.setPosition(new Chess().fen(), {});
 
   let timer = null, endAt = 0, score = 0, strikes = 0, level = 500, running = false, destroyed = false;
   const used = new Set();
-  const render = () => { scoreEl.textContent = `Skóre: ${score}`; strikesEl.textContent = '❌'.repeat(strikes) + '⚪'.repeat(3 - strikes); };
+  const render = () => { scoreEl.textContent = `Skóre: ${score}`; strikesEl.textContent = '✕ '.repeat(strikes) + '○ '.repeat(3 - strikes); };
   render();
   async function start() {
     const all = await loadPuzzles();
@@ -282,7 +283,7 @@ export function rushView(root) {
     if (!running) return;
     running = false; clearInterval(timer); board.opts.movable = () => null;
     const p = getProfile(); const rec = score > p.rushBest; if (rec) { p.rushBest = score; saveProfile(p); }
-    statusEl.textContent = `${msg} Skóre: ${score}${rec ? ' – nový rekord! 🏆' : ''}`;
+    statusEl.textContent = `${msg} Skóre: ${score}${rec ? ' – nový rekord!' : ''}`;
     sound('end');
     startBtn.style.display = ''; startBtn.textContent = 'Hrát znovu';
   }

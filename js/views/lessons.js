@@ -1,9 +1,14 @@
 // Lessons: list + interactive lesson player.
+import { icon } from '../icons.js';
 import { Chess } from '../vendor/chess.js';
 import { Board } from '../board.js';
 import { botEngine } from '../engine.js';
 import { uciToMove } from '../coach.js';
 import { LESSONS } from '../lessons-data.js';
+import { pieceUrl } from '../board.js';
+const LICON = { pieces: 'wN', special: 'wR', mate: 'bK', kqk: 'wQ', krk: 'wR', fork: 'wN', pin: 'wB', discovered: 'wB', backrank: 'bK', smothered: 'wN', opening: 'wP', kpk: 'wP', lucena: 'wR' };
+const LCOL = { 'Začátečník': '#81b64c', 'Pokročilý začátečník': '#4ea1e6', 'Pokročilý': '#9b6ad6' };
+const lessonIcon = L => el('img', { src: pieceUrl(LICON[L.id][0], LICON[L.id][1]), alt: '', style: { width: '34px', height: '34px' } });
 import { el, getProfile, saveProfile, sound, moveSound, sleep, czSan } from '../util.js';
 
 export function lessonsList(root) {
@@ -12,8 +17,8 @@ export function lessonsList(root) {
   const list = el('div', { class: 'tiles' });
   for (const L of LESSONS) {
     list.append(el('a', { class: 'tile', href: '#/lesson/' + L.id },
-      el('div', { class: 'ti' }, L.icon),
-      el('div', {}, el('h3', {}, L.title, done[L.id] ? ' ✅' : ''), el('p', {}, L.desc), el('span', { class: 'pill', style: { marginTop: '6px' } }, L.level))));
+      el('div', { class: 'ti', style: { background: LCOL[L.level] || 'var(--bg4)' } }, lessonIcon(L)),
+      el('div', {}, el('h3', {}, L.title, done[L.id] ? el('span', { style: { color: 'var(--accent)', marginLeft: '6px', display: 'inline-block', verticalAlign: 'middle' }, html: icon('check', 18) }) : ''), el('p', {}, L.desc), el('span', { class: 'pill', style: { marginTop: '6px' } }, L.level))));
   }
   root.append(list);
 }
@@ -30,15 +35,15 @@ export function lessonView(root, params) {
     legalDests: sq => chess ? chess.moves({ square: sq, verbose: true }).map(m => m.to) : [],
     onMove: (f, t, p) => onMove(f, t, p),
   });
-  const titleEl = el('h2', {}, L.icon + ' ' + L.title);
+  const titleEl = el('h2', {}, L.title);
   const prog = el('div', { class: 'progress' }, el('div'));
   const textEl = el('div', { class: 'lesson-text' });
   const feedback = el('div', { style: { fontWeight: 800, minHeight: '24px' } });
   const btns = el('div', { class: 'btn-row' });
   const side = el('div', { class: 'side' }, el('div', { class: 'panel' }, el('div', { class: 'panel-b', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
-    el('a', { href: '#/lessons', class: 'muted small' }, '← Všechny lekce'), titleEl, prog,
-    el('div', { class: 'coach' }, el('div', { class: 'cav' }, '🧑‍🏫'), el('div', { class: 'bubble' }, textEl, feedback)), btns)));
-  root.append(el('div', { class: 'game', style: { gridTemplateColumns: 'var(--board) minmax(300px, 420px)' } }, boardCol, side));
+    el('a', { href: '#/lessons', class: 'muted small' }, '‹ Všechny lekce'), titleEl, prog,
+    el('div', { class: 'coach' }, el('div', { class: 'cav' }, el('img', { src: 'img/avatars/coach.svg', alt: '' })), el('div', { class: 'bubble' }, textEl, feedback)), btns)));
+  root.append(el('div', { class: 'game noeval' }, boardCol, side));
 
   const cur = () => L.steps[si];
   let pc = 'w';
@@ -70,7 +75,7 @@ export function lessonView(root, params) {
     prog.firstChild.style.width = '100%';
     const p = getProfile(); p.lessonsDone[L.id] = Date.now(); saveProfile(p);
     sound('end');
-    textEl.innerHTML = '<b>Lekce dokončena! 🎉</b><br>Skvělá práce. Pokračuj další lekcí nebo si to vyzkoušej v partii.';
+    textEl.innerHTML = '<b>Lekce dokončena!</b><br>Skvělá práce. Pokračuj další lekcí nebo si to vyzkoušej v partii.';
     setFb('');
     btns.innerHTML = '';
     const i = LESSONS.indexOf(L);
@@ -100,7 +105,7 @@ export function lessonView(root, params) {
       const mv = uciToMove(chess, uci); show(mv); board.setSquareColors({ [to]: 'ok' });
       solIdx++;
       if (solIdx >= s.solution.length || uci !== expected) {
-        sound('good'); setFb(chess.isCheckmate() ? 'Mat! Výborně! ✅' : 'Správně! ✅', 'var(--accent)'); busy = true;
+        sound('good'); setFb(chess.isCheckmate() ? 'Mat! Výborně!' : 'Správně!', 'var(--accent)'); busy = true;
         btns.innerHTML = ''; btns.append(el('button', { class: 'btn primary', onclick: () => nextStep() }, 'Pokračovat ▶'));
         return;
       }
@@ -110,7 +115,7 @@ export function lessonView(root, params) {
       const r = uciToMove(chess, s.solution[solIdx]); show(r); solIdx++; busy = false;
     } else if (s.type === 'drill') {
       const mv = uciToMove(chess, uci); show(mv); drillMoves++;
-      if (chess.isCheckmate()) { win('Mat! Výborně! ✅'); return; }
+      if (chess.isCheckmate()) { win('Mat! Výborně!'); return; }
       if (chess.isDraw()) { lose(chess.isStalemate() ? 'Pat! To je remíza. Nech soupeřovu králi volné pole.' : 'Remíza.'); return; }
       busy = true;
       await eng.setOptions({ UCI_LimitStrength: 'false', 'Skill Level': 20 });
@@ -121,7 +126,7 @@ export function lessonView(root, params) {
       const rm = uciToMove(chess, r.bestmove); show(rm);
       if (promoted) {
         const stillHave = chess.board().flat().some(q => q && q.color === pc && q.type === mv.promotion);
-        if (stillHave && s.goal === 'promote') { win('Pěšec proměněn a v bezpečí! ✅'); return; }
+        if (stillHave && s.goal === 'promote') { win('Pěšec proměněn a v bezpečí!'); return; }
         if (!stillHave) { lose('Soupeř ti novou figuru sebral. Zkus to znovu.'); return; }
       }
       if (!chess.board().flat().some(q => q && q.color === pc && q.type !== 'k')) { lose('Soupeř ti sebral figuru – teď už se mat dát nedá. Hlídej, aby tvoje figury byly kryté.'); return; }
