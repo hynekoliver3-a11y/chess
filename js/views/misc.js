@@ -1,0 +1,159 @@
+// Home, game history, statistics and settings.
+import { Chess } from '../vendor/chess.js';
+import { Board } from '../board.js';
+import { CLASSES, CLASS_ORDER } from '../coach.js';
+import { botById } from '../bots.js';
+import { el, store, getProfile, saveProfile, getGames, getSettings, saveSettings, toast, modal, confirmBox } from '../util.js';
+import { uciToMove } from '../coach.js';
+
+export function homeView(root) {
+  const p = getProfile(); const s = getSettings();
+  const games = getGames();
+  const unfinished = games.find(g => !g.result && !g.imported);
+  const boardBox = el('div', { class: 'hero-board' });
+  root.append(el('div', { class: 'hero' },
+    el('div', {},
+      el('h1', { style: { fontSize: '38px' } }, 'Hraj. Trénuj. ', el('span', { style: { color: 'var(--accent)' } }, 'Zlepšuj se.')),
+      el('p', { class: 'muted', style: { fontSize: '17px' } }, 'Šachová aplikace zdarma a bez reklam: 14 botů od úplného začátečníka po velmistra, osobní trenér, který hodnotí každý tvůj tah, rozbor partií, úlohy, lekce a zahájení. Všechno běží přímo v tvém prohlížeči.'),
+      el('div', { class: 'btn-row', style: { marginTop: '18px' } },
+        el('a', { class: 'btn primary big', href: '#/play' }, '♟ Hrát s trenérem'),
+        el('a', { class: 'btn big', href: '#/puzzles' }, '🧩 Řešit úlohy')),
+      el('div', { class: 'stat-row' },
+        el('div', { class: 'stat' }, el('span', {}, 'Rating'), el('b', {}, p.rating)),
+        el('div', { class: 'stat' }, el('span', {}, 'Úlohy'), el('b', {}, p.puzzleRating)),
+        el('div', { class: 'stat' }, el('span', {}, 'Sprint'), el('b', {}, p.rushBest)),
+        el('div', { class: 'stat' }, el('span', {}, 'V / R / P'), el('b', {}, `${p.wins}/${p.draws}/${p.losses}`)))),
+    boardBox));
+  const b = new Board(boardBox, { interactive: false });
+  b.setPosition('r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', { animate: false });
+  b.setArrows([{ from: 'h5', to: 'f7', color: '#4caf50' }]);
+  b.setMarks({ h5: { icon: '!!', color: CLASSES.brilliant.color } });
+
+  if (unfinished) root.append(el('div', { class: 'card', style: { maxWidth: '1100px', marginTop: '20px', display: 'flex', alignItems: 'center', gap: '12px' } },
+    el('span', {}, `Nedohraná partie proti ${unfinished.botName}.`), el('a', { class: 'btn small', href: '#/review/' + unfinished.id }, 'Rozbor')));
+
+  const tile = (href, icon, title, text) => el('a', { class: 'tile', href }, el('div', { class: 'ti' }, icon), el('div', {}, el('h3', {}, title), el('p', {}, text)));
+  root.append(el('div', { class: 'tiles' },
+    tile('#/play', '🤖', 'Hrát proti botům', '14 soupeřů s vlastní povahou, od 250 do 3200 Elo.'),
+    tile('#/play', '🧑‍🏫', 'Trenér', 'Každý tah ohodnocen: brilantní, nejlepší, chyba… s vysvětlením proč.'),
+    tile('#/history', '📊', 'Rozbor partie', 'Přesnost, graf hodnocení, klíčové momenty a oprava chyb.'),
+    tile('#/puzzles', '🧩', 'Úlohy', 'Taktické úlohy s ratingem a výběrem témat.'),
+    tile('#/rush', '⚡', 'Úlohový sprint', '3 minuty, 3 chyby. Kolik jich vyřešíš?'),
+    tile('#/puzzles?mode=mistakes', '🔁', 'Moje chyby', 'Tvoje chyby z partií se mění v úlohy na procvičení.'),
+    tile('#/lessons', '🎓', 'Lekce', 'Od pohybu figur po Lucenovu pozici.'),
+    tile('#/openings', '📖', 'Zahájení', 'Přes 3 800 zahájení s trenažérem.'),
+    tile('#/analysis', '🔍', 'Analýza', 'Engine Stockfish 19, import PGN/FEN.')));
+}
+
+export function historyView(root) {
+  const games = getGames();
+  root.append(el('h1', {}, 'Moje partie'));
+  if (!games.length) { root.append(el('p', { class: 'muted' }, 'Zatím žádné partie.'), el('a', { class: 'btn primary', href: '#/play' }, 'Zahrát první partii')); return; }
+  const t = el('table', { class: 'hist' }, el('tr', {}, el('th', {}, 'Datum'), el('th', {}, 'Soupeř'), el('th', {}, 'Barva'), el('th', {}, 'Výsledek'), el('th', {}, 'Tahů'), el('th', {}, 'Přesnost'), el('th', {}, 'Zahájení'), el('th', {})));
+  for (const g of games) {
+    const bot = botById(g.bot);
+    const res = !g.result ? el('span', { class: 'res-d' }, 'nedohráno') : g.score === 1 ? el('span', { class: 'res-w' }, 'Výhra') : g.score === 0 ? el('span', { class: 'res-l' }, 'Prohra') : el('span', { class: 'res-d' }, 'Remíza');
+    const acc = g.review && g.review.acc ? g.review.acc[g.playerColor] : null;
+    t.append(el('tr', { onclick: () => location.hash = '#/review/' + g.id },
+      el('td', {}, new Date(g.date).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })),
+      el('td', {}, `${bot.avatar} ${g.botName} (${g.botElo})`),
+      el('td', {}, g.playerColor === 'w' ? '♔' : '♚'),
+      el('td', {}, res, g.ratingDelta ? el('span', { class: 'muted small' }, ` ${g.ratingDelta > 0 ? '+' : ''}${g.ratingDelta}`) : null),
+      el('td', {}, Math.ceil(g.moves.length / 2)),
+      el('td', {}, acc != null ? acc + ' %' : el('span', { class: 'muted' }, '–')),
+      el('td', { class: 'muted small' }, g.opening || ''),
+      el('td', {}, el('button', { class: 'btn small ghost', onclick: e => { e.stopPropagation(); exportPgn(g); } }, 'PGN'))));
+  }
+  root.append(t);
+}
+
+function exportPgn(g) {
+  const c = new Chess(g.startFen);
+  const me = getSettings().name; const bot = `${g.botName} (bot ${g.botElo})`;
+  c.setHeader('Event', 'Šachový trenér'); c.setHeader('Date', new Date(g.date).toISOString().slice(0, 10).replace(/-/g, '.'));
+  c.setHeader('White', g.playerColor === 'w' ? me : bot); c.setHeader('Black', g.playerColor === 'b' ? me : bot);
+  c.setHeader('Result', g.result || '*');
+  if (g.startFen !== new Chess().fen()) { c.setHeader('SetUp', '1'); c.setHeader('FEN', g.startFen); }
+  for (const m of g.moves) uciToMove(c, m.uci);
+  const pgn = c.pgn();
+  const ta = el('textarea', { style: { minHeight: '220px' } }, pgn);
+  const m = modal(el('div', {}, el('h2', {}, 'PGN'), ta, el('div', { class: 'btn-row', style: { marginTop: '10px' } },
+    el('button', { class: 'btn primary', onclick: () => { navigator.clipboard.writeText(pgn); toast('Zkopírováno'); } }, 'Kopírovat'),
+    el('button', { class: 'btn', onclick: () => m.close() }, 'Zavřít'))), { wide: true });
+}
+
+export function profileView(root) {
+  const p = getProfile(); const games = getGames().filter(g => g.result);
+  root.append(el('h1', {}, 'Statistiky'));
+  const avgAcc = p.accHistory.length ? Math.round(p.accHistory.reduce((a, b) => a + (b.acc || 0), 0) / p.accHistory.length * 10) / 10 : null;
+  root.append(el('div', { class: 'stat-row' },
+    el('div', { class: 'stat' }, el('span', {}, 'Rating partií'), el('b', {}, p.rating), el('span', {}, `${p.ratingGames} hodnocených`)),
+    el('div', { class: 'stat' }, el('span', {}, 'Rating úloh'), el('b', {}, p.puzzleRating), el('span', {}, `${p.puzzlesSolved} vyřešeno`)),
+    el('div', { class: 'stat' }, el('span', {}, 'Rekord sprintu'), el('b', {}, p.rushBest)),
+    el('div', { class: 'stat' }, el('span', {}, 'Výhry / Remízy / Prohry'), el('b', {}, `${p.wins} / ${p.draws} / ${p.losses}`)),
+    el('div', { class: 'stat' }, el('span', {}, 'Průměrná přesnost'), el('b', {}, avgAcc != null ? avgAcc + ' %' : '–')),
+    el('div', { class: 'stat' }, el('span', {}, 'Lekce'), el('b', {}, Object.keys(p.lessonsDone).length + ' / 13'))));
+
+  // accuracy trend
+  if (p.accHistory.length >= 2) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 600 160'); svg.style.width = '100%'; svg.style.maxWidth = '700px'; svg.style.background = 'var(--bg2)'; svg.style.borderRadius = '10px';
+    const pts = p.accHistory.slice(-30); const n = pts.length - 1;
+    const d = pts.map((x, i) => `${i ? 'L' : 'M'}${20 + i / n * 560},${150 - (x.acc || 0) * 1.4}`).join(' ');
+    for (const v of [50, 75, 100]) { const l = document.createElementNS(NS, 'line'); l.setAttribute('x1', 20); l.setAttribute('x2', 580); l.setAttribute('y1', 150 - v * 1.4); l.setAttribute('y2', 150 - v * 1.4); l.setAttribute('stroke', '#3a3f48'); svg.append(l); const t = document.createElementNS(NS, 'text'); t.setAttribute('x', 2); t.setAttribute('y', 154 - v * 1.4); t.setAttribute('fill', '#888'); t.setAttribute('font-size', 10); t.textContent = v; svg.append(t); }
+    const path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', '#6fbf4a'); path.setAttribute('stroke-width', 3);
+    svg.append(path);
+    root.append(el('h2', { style: { marginTop: '24px' } }, 'Vývoj přesnosti'), svg);
+  }
+  // classification totals
+  const tot = CLASS_ORDER.reduce((a, k) => a + (p.classTotals[k] || 0), 0);
+  if (tot) {
+    const chart = el('div', { class: 'bar-chart', style: { maxWidth: '700px' } });
+    const max = Math.max(...CLASS_ORDER.map(k => p.classTotals[k] || 0));
+    for (const k of CLASS_ORDER) {
+      const v = p.classTotals[k] || 0;
+      chart.append(el('div', { class: 'row' }, el('span', {}, CLASSES[k].sym + ' ' + CLASSES[k].label), el('div', {}, el('div', { class: 'bar', style: { width: (v / max * 100) + '%', background: CLASSES[k].color } })), el('span', {}, v)));
+    }
+    root.append(el('h2', { style: { marginTop: '24px' } }, 'Moje tahy podle hodnocení trenéra'), chart);
+    const bad = (p.classTotals.blunder || 0) / tot * 100;
+    root.append(el('p', { class: 'muted' }, bad > 5 ? `💡 Hrubé chyby tvoří ${bad.toFixed(1)} % tvých tahů. Před každým tahem se zeptej: „Co mi soupeř hrozí? Není moje figura nekrytá?“ Pomůže i sekce Moje chyby.` : '💡 Málo hrubých chyb – výborně! Zkus silnější boty.'));
+  }
+  // bots beaten
+  const beaten = Object.keys(p.beatenBots);
+  root.append(el('h2', { style: { marginTop: '24px' } }, 'Poražení boti'), el('p', {}, beaten.length ? beaten.map(id => { const b = botById(id); return `${b.avatar} ${b.name}`; }).join(' · ') : el('span', { class: 'muted' }, 'Zatím nikdo. Začni Pepíkem!')));
+  if (!games.length && !tot) root.append(el('p', { class: 'muted' }, 'Zahraj pár partií a udělej rozbor – statistiky se začnou plnit.'));
+}
+
+export function settingsView(root) {
+  const s = getSettings();
+  root.append(el('h1', {}, 'Nastavení'));
+  const themes = [['green', 'Zelená'], ['brown', 'Hnědá'], ['blue', 'Modrá'], ['purple', 'Fialová'], ['wood', 'Dřevo'], ['ice', 'Led']];
+  const seg = el('div', { class: 'seg' });
+  const drawSeg = () => { seg.innerHTML = ''; for (const [k, v] of themes) seg.append(el('button', { class: s.boardTheme === k ? 'on' : '', onclick: () => { s.boardTheme = k; saveSettings(s); drawSeg(); } }, v)); };
+  drawSeg();
+  const chk = (key, label) => el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: s[key], onchange: e => { s[key] = e.target.checked; saveSettings(s); } }), label);
+  const preview = el('div', { style: { width: '260px' } });
+  root.append(el('div', { class: 'card', style: { maxWidth: '640px', display: 'flex', flexDirection: 'column', gap: '12px' } },
+    el('div', {}, el('div', { class: 'muted small' }, 'Tvoje jméno'), el('input', { type: 'text', value: s.name, onchange: e => { s.name = e.target.value || 'Hráč'; saveSettings(s); } })),
+    el('div', {}, el('div', { class: 'muted small', style: { marginBottom: '6px' } }, 'Barva šachovnice'), seg),
+    preview,
+    chk('sound', 'Zvuky'), chk('coords', 'Souřadnice na šachovnici'), chk('animation', 'Animace tahů'),
+    chk('showEvalBar', 'Ukazovat ukazatel hodnocení při hře s trenérem'), chk('autoQueen', 'Automaticky proměňovat v dámu'),
+    el('hr', { style: { border: 0, borderTop: '1px solid var(--bg4)', width: '100%' } }),
+    el('div', { class: 'btn-row' },
+      el('button', { class: 'btn', onclick: () => backup() }, '💾 Záloha dat'),
+      el('button', { class: 'btn', onclick: () => restore() }, '📂 Obnovit zálohu'),
+      el('button', { class: 'btn danger', onclick: async () => { if (await confirmBox('Opravdu smazat všechna data (partie, ratingy, statistiky)?', 'Smazat', true)) { for (const k of Object.keys(localStorage)) if (k.startsWith('sachy.')) localStorage.removeItem(k); toast('Smazáno'); location.hash = '#/'; } } }, '🗑 Smazat všechna data'))),
+    el('p', { class: 'muted small', style: { maxWidth: '640px', marginTop: '16px' } }, 'Všechna data se ukládají jen v tvém prohlížeči (localStorage). Žádný účet, žádný server, žádné reklamy. Engine: Stockfish 19 (GPLv3). Figury: cburnett (CC BY-SA 3.0). Databáze zahájení: lichess chess-openings (CC0).'));
+  const b = new Board(preview, { interactive: false }); b.setPosition('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2', { animate: false, lastMove: ['g1', 'f3'] });
+
+  function backup() {
+    const data = {}; for (const k of Object.keys(localStorage)) if (k.startsWith('sachy.')) data[k] = localStorage.getItem(k);
+    const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })), download: 'sachovy-trener-zaloha.json' }); a.click();
+  }
+  function restore() {
+    const inp = el('input', { type: 'file', accept: '.json', onchange: async () => {
+      try { const d = JSON.parse(await inp.files[0].text()); for (const [k, v] of Object.entries(d)) if (k.startsWith('sachy.')) localStorage.setItem(k, v); toast('Obnoveno'); location.reload(); } catch { toast('Neplatný soubor'); }
+    } }); inp.click();
+  }
+}
